@@ -1,6 +1,6 @@
-import { Alert } from 'react-native';
 import { Feeding } from '../types/feeding';
-import { formatShiftLabel, formatUserFacingDate, isToday, normalizeDateString } from './dateHelpers';
+import { formatShiftLabel, formatUserFacingDate, isToday } from './dateHelpers';
+import { confirmDialog } from './confirmDialog';
 
 function formatScheduledDateLabel(scheduleDate: string): string {
   return formatUserFacingDate(scheduleDate);
@@ -14,15 +14,9 @@ export function confirmFeedingCompletionIfNeeded(feeding: Feeding): Promise<bool
   const shiftLabel = formatShiftLabel(feeding.shift_type).toLowerCase();
   const scheduledDate = formatScheduledDateLabel(feeding.schedule_date);
 
-  return new Promise((resolve) => {
-    Alert.alert(
-      'Confirm Feeding Completion',
-      `This ${shiftLabel} is scheduled for ${scheduledDate}, not today. Are you sure you want to mark it complete?`,
-      [
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Mark Complete', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) }
-    );
+  return confirmDialog({
+    title: 'Confirm Feeding Completion',
+    message: `This ${shiftLabel} is scheduled for ${scheduledDate}, not today. Are you sure you want to mark it complete?`,
+    confirmText: 'Mark Complete',
   });
 }

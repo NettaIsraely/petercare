@@ -25,6 +25,7 @@ import TaskFormModal from '../components/tasks/TaskFormModal';
 import EventDetailModal from '../components/schedule/EventDetailModal';
 import { canCreateEvents } from '../utils/eventPermissions';
 import { confirmEventDelete } from '../utils/eventDeleteHelpers';
+import { useModalHandoff } from '../hooks/useModalHandoff';
 
 type HorsesListNavigationProp = NativeStackNavigationProp<
   HorsesStackParamList,
@@ -34,6 +35,7 @@ type HorsesListNavigationProp = NativeStackNavigationProp<
 export default function HorsesScreen() {
   const navigation = useNavigation<HorsesListNavigationProp>();
   const { user } = useAuth();
+  const { runAfterClose, onModalDismiss } = useModalHandoff();
   const {
     horses,
     loading: horsesLoading,
@@ -107,11 +109,21 @@ export default function HorsesScreen() {
     setSelectedEvent(null);
   };
 
+  const closeDetailThen = (action: () => void) => {
+    setDetailVisible(false);
+    runAfterClose(() => {
+      setSelectedEvent(null);
+      action();
+    });
+  };
+
   const handleEdit = (event: TimelineEvent) => {
-    if (event.kind === 'task') {
-      handleCloseDetail();
-      setEditTask(event.data);
+    if (event.kind !== 'task') {
+      return;
     }
+    closeDetailThen(() => {
+      setEditTask(event.data);
+    });
   };
 
   const handleClaim = async (taskId: string) => {
@@ -190,6 +202,7 @@ export default function HorsesScreen() {
         claimingId={claimingId}
         completingIds={completingIds}
         onClose={handleCloseDetail}
+        onDismiss={onModalDismiss}
         onVolunteer={() => {}}
         onClaim={handleClaim}
         onMarkComplete={handleMarkComplete}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   View,
@@ -41,6 +41,7 @@ interface EventDetailModalProps {
   claimingId?: string | null;
   completingIds: Set<string>;
   onClose: () => void;
+  onDismiss?: () => void;
   onVolunteer: (feedingId: string, notificationTime?: string) => void;
   onTakeOver?: (feedingId: string) => void;
   onClaim: (taskId: string) => void;
@@ -140,6 +141,7 @@ export default function EventDetailModal({
   claimingId,
   completingIds,
   onClose,
+  onDismiss,
   onVolunteer,
   onTakeOver,
   onClaim,
@@ -150,40 +152,46 @@ export default function EventDetailModal({
   deletingId,
 }: EventDetailModalProps) {
   const [notificationTime, setNotificationTime] = useState('08:00');
+  // Keep last event while closing so Modal can animate out instead of unmounting empty.
+  const displayedEventRef = useRef<TimelineEvent | null>(event);
+  if (event) {
+    displayedEventRef.current = event;
+  }
+  const displayEvent = event ?? displayedEventRef.current;
 
   useEffect(() => {
     if (!visible || !event) {
       return;
     }
     setNotificationTime(getDefaultAlertTime(event, alertTimes));
-  }, [visible, event?.data.id, event?.kind]);
+  }, [visible, event?.data.id, event?.kind, alertTimes]);
 
-  if (!event) {
+  if (!displayEvent) {
     return null;
   }
 
-  const showVolunteer = canPerformAction(userRole, 'volunteer', event, currentUserId);
-  const showTakeOver = onTakeOver && canPerformAction(userRole, 'takeOver', event, currentUserId);
-  const showClaim = canPerformAction(userRole, 'claim', event, currentUserId);
-  const showToggleComplete = canToggleComplete(userRole, event, currentUserId);
-  const eventIsComplete = isEventCompleted(event);
-  const showJoin = onJoin && canJoinRide(userRole, event, currentUserId);
-  const showEdit = onEdit && canEditEvent(userRole, event, currentUserId);
-  const showDelete = onDelete && canDeleteEvent(userRole, event);
+  const showVolunteer = canPerformAction(userRole, 'volunteer', displayEvent, currentUserId);
+  const showTakeOver = onTakeOver && canPerformAction(userRole, 'takeOver', displayEvent, currentUserId);
+  const showClaim = canPerformAction(userRole, 'claim', displayEvent, currentUserId);
+  const showToggleComplete = canToggleComplete(userRole, displayEvent, currentUserId);
+  const eventIsComplete = isEventCompleted(displayEvent);
+  const showJoin = onJoin && canJoinRide(userRole, displayEvent, currentUserId);
+  const showEdit = onEdit && canEditEvent(userRole, displayEvent, currentUserId);
+  const showDelete = onDelete && canDeleteEvent(userRole, displayEvent);
 
-  const eventId = event.data.id;
+  const eventId = displayEvent.data.id;
   const isVolunteering = volunteeringId === eventId;
   const isTakingOver = takingOverId === eventId;
   const isClaiming = claimingId === eventId;
   const isDeleting = deletingId === eventId;
   const isCompleting =
-    (event.kind === 'feeding' || event.kind === 'task' || event.kind === 'treatment') &&
-    isCompletingKey(completingIds, event.kind, eventId);
+    (displayEvent.kind === 'feeding' || displayEvent.kind === 'task' || displayEvent.kind === 'treatment') &&
+    isCompletingKey(completingIds, displayEvent.kind, eventId);
 
-  const horseDetail = getHorseDetailSection(event);
+  const horseDetail = getHorseDetailSection(displayEvent);
 
   const getEditLabel = () => {
-    switch (event.kind) {
+    switch (displayEvent.kind) {
       case 'feeding':
         return 'Edit Feeding';
       case 'task':
@@ -198,7 +206,13 @@ export default function EventDetailModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+      onDismiss={onDismiss}
+    >
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.header}>
@@ -209,7 +223,7 @@ export default function EventDetailModal({
           </View>
 
           <ScrollView contentContainerStyle={styles.content}>
-            <EventCard event={event} alertTimes={alertTimes} showCommentsMarker={false} />
+            <EventCard event={displayEvent} alertTimes={alertTimes} showCommentsMarker={false} />
 
             <View style={styles.detailsCard}>
               {horseDetail ? (
@@ -218,15 +232,15 @@ export default function EventDetailModal({
                   <Text style={styles.horseNames}>{horseDetail.names}</Text>
                 </View>
               ) : null}
-              {getDetailLines(event).map((line) => (
+              {getDetailLines(displayEvent).map((line) => (
                 <Text key={line} style={styles.detailLine}>
                   {line}
                 </Text>
               ))}
-              {eventHasComments(event) && (
+              {eventHasComments(displayEvent) && (
                 <View style={styles.commentsSection}>
                   <Text style={styles.commentsLabel}>Comments</Text>
-                  <Text style={styles.commentsBody}>{getEventComments(event)}</Text>
+                  <Text style={styles.commentsBody}>{getEventComments(displayEvent)}</Text>
                 </View>
               )}
             </View>
@@ -283,10 +297,10 @@ export default function EventDetailModal({
               </TouchableOpacity>
             )}
 
-            {showToggleComplete && event.kind === 'feeding' && (
+            {showToggleComplete && displayEvent.kind === 'feeding' && (
               <TouchableOpacity
                 style={styles.primaryButton}
-                onPress={() => onMarkComplete(event)}
+                onPress={() => onMarkComplete(displayEvent)}
                 disabled={isCompleting}
               >
                 {isCompleting ? (
@@ -299,10 +313,10 @@ export default function EventDetailModal({
               </TouchableOpacity>
             )}
 
-            {showToggleComplete && event.kind === 'task' && (
+            {showToggleComplete && displayEvent.kind === 'task' && (
               <TouchableOpacity
                 style={styles.primaryButton}
-                onPress={() => onMarkComplete(event)}
+                onPress={() => onMarkComplete(displayEvent)}
                 disabled={isCompleting}
               >
                 {isCompleting ? (
@@ -315,10 +329,10 @@ export default function EventDetailModal({
               </TouchableOpacity>
             )}
 
-            {showToggleComplete && event.kind === 'treatment' && (
+            {showToggleComplete && displayEvent.kind === 'treatment' && (
               <TouchableOpacity
                 style={styles.primaryButton}
-                onPress={() => onMarkComplete(event)}
+                onPress={() => onMarkComplete(displayEvent)}
                 disabled={isCompleting}
               >
                 {isCompleting ? (
@@ -334,7 +348,7 @@ export default function EventDetailModal({
             {showJoin && (
               <TouchableOpacity
                 style={styles.primaryButton}
-                onPress={() => onJoin(event)}
+                onPress={() => onJoin(displayEvent)}
               >
                 <Text style={styles.primaryButtonText}>Join Ride</Text>
               </TouchableOpacity>
@@ -343,7 +357,7 @@ export default function EventDetailModal({
             {showEdit && (
               <TouchableOpacity
                 style={styles.secondaryButton}
-                onPress={() => onEdit(event)}
+                onPress={() => onEdit(displayEvent)}
               >
                 <Text style={styles.secondaryButtonText}>{getEditLabel()}</Text>
               </TouchableOpacity>
@@ -352,7 +366,7 @@ export default function EventDetailModal({
             {showDelete && (
               <TouchableOpacity
                 style={[styles.secondaryButton, styles.deleteButton]}
-                onPress={() => onDelete(event)}
+                onPress={() => onDelete(displayEvent)}
                 disabled={isDeleting}
               >
                 {isDeleting ? (

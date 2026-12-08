@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import * as userService from '../services/userService';
+import { showAlert } from '../utils/showAlert';
 import { UserSummary } from '../types/user';
 
 function moveUser(
@@ -75,13 +75,13 @@ export function useStaffOrder(isOwner: boolean) {
       const updated = await userService.updateDisplayOrder(staffUsers.map((user) => user.id));
       setStaffUsers(updated);
       setSavedStaffUsers(updated);
-      Alert.alert('Success', 'Staff order has been updated.');
+      showAlert({ title: 'Success', message: 'Staff order has been updated.' });
     } catch (err: unknown) {
       console.error('Failed to save staff order:', err);
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message ?? 'Could not save staff order. Please try again.';
-      Alert.alert('Save Failed', message);
+      showAlert({ title: 'Save Failed', message });
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { withApiAction } from '../api/apiActionContext';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +9,7 @@ import {
   formatTimeForApi,
   formatTimeForInput,
 } from '../utils/dateHelpers';
+import { showAlert } from '../utils/showAlert';
 import { RoleRequest } from '../types/roleRequest';
 import { UserRole } from '../types/auth';
 import { NotificationPreferences, ProfileColorKey } from '../types/user';
@@ -358,7 +358,7 @@ export function useProfileSettings() {
 
     const validationError = validateForm(form);
     if (validationError) {
-      Alert.alert('Validation Error', validationError);
+      showAlert({ title: 'Validation Error', message: validationError });
       return;
     }
 
@@ -366,7 +366,10 @@ export function useProfileSettings() {
     const eveningTime = formatTimeForApi(form.eveningAlertTime);
 
     if (!morningTime || !eveningTime) {
-      Alert.alert('Validation Error', 'Please enter valid alert times in HH:MM format.');
+      showAlert({
+        title: 'Validation Error',
+        message: 'Please enter valid alert times in HH:MM format.',
+      });
       return;
     }
 
@@ -399,13 +402,13 @@ export function useProfileSettings() {
       if (updated.role) {
         setDisplayRole(updated.role);
       }
-      Alert.alert('Success', 'Your profile has been updated.');
+      showAlert({ title: 'Success', message: 'Your profile has been updated.' });
     } catch (err: unknown) {
       console.error('Failed to save profile:', err);
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message ?? 'Could not save profile settings. Please try again.';
-      Alert.alert('Save Failed', message);
+      showAlert({ title: 'Save Failed', message });
     } finally {
       setSaving(false);
     }
@@ -426,13 +429,16 @@ export function useProfileSettings() {
     try {
       const request = await roleRequestService.createRoleRequest();
       setMyRoleRequest(request);
-      Alert.alert('Request Submitted', 'Your caregiver access request has been sent to the stable owner.');
+      showAlert({
+        title: 'Request Submitted',
+        message: 'Your caregiver access request has been sent to the stable owner.',
+      });
     } catch (err: unknown) {
       console.error('Failed to submit role request:', err);
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message ?? 'Could not submit your request. Please try again.';
-      Alert.alert('Request Failed', message);
+      showAlert({ title: 'Request Failed', message });
     } finally {
       setRequestingRole(false);
     }

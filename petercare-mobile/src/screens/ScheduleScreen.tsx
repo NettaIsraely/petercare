@@ -26,9 +26,11 @@ import JoinRideModal from '../components/schedule/JoinRideModal';
 import { canCreateEvents } from '../utils/eventPermissions';
 import { confirmFeedingTakeOver } from '../utils/feedingTakeOverHelpers';
 import { confirmEventDelete } from '../utils/eventDeleteHelpers';
+import { useModalHandoff } from '../hooks/useModalHandoff';
 
 export default function ScheduleScreen() {
   const { user } = useAuth();
+  const { runAfterClose, onModalDismiss } = useModalHandoff();
   const [viewMode, setViewMode] = useState<ScheduleViewMode>('calendar');
   const [calendarViewMode, setCalendarViewMode] = useState<CalendarViewMode>('weekly');
   const [selectedEvent, setSelectedEvent] = useState<TimelineEvent | null>(null);
@@ -93,6 +95,14 @@ export default function ScheduleScreen() {
     setSelectedEvent(null);
   };
 
+  const closeDetailThen = (action: () => void) => {
+    setDetailVisible(false);
+    runAfterClose(() => {
+      setSelectedEvent(null);
+      action();
+    });
+  };
+
   const handleVolunteer = async (feedingId: string, notificationTime?: string) => {
     await volunteerForFeeding(feedingId, notificationTime);
     handleCloseDetail();
@@ -127,29 +137,31 @@ export default function ScheduleScreen() {
   };
 
   const handleEdit = (event: TimelineEvent) => {
-    handleCloseDetail();
-    switch (event.kind) {
-      case 'task':
-        setEditTask(event.data);
-        break;
-      case 'feeding':
-        setEditFeeding(event.data);
-        break;
-      case 'ride':
-        setEditRide(event.data);
-        break;
-      case 'treatment':
-        setEditTreatment(event.data);
-        break;
-    }
+    closeDetailThen(() => {
+      switch (event.kind) {
+        case 'task':
+          setEditTask(event.data);
+          break;
+        case 'feeding':
+          setEditFeeding(event.data);
+          break;
+        case 'ride':
+          setEditRide(event.data);
+          break;
+        case 'treatment':
+          setEditTreatment(event.data);
+          break;
+      }
+    });
   };
 
   const handleJoin = (event: TimelineEvent) => {
     if (event.kind !== 'ride') {
       return;
     }
-    handleCloseDetail();
-    setJoinRide(event.data);
+    closeDetailThen(() => {
+      setJoinRide(event.data);
+    });
   };
 
   const handleDelete = async (event: TimelineEvent) => {
@@ -228,6 +240,7 @@ export default function ScheduleScreen() {
         claimingId={claimingId}
         completingIds={completingIds}
         onClose={handleCloseDetail}
+        onDismiss={onModalDismiss}
         onVolunteer={handleVolunteer}
         onTakeOver={handleTakeOver}
         onClaim={handleClaim}

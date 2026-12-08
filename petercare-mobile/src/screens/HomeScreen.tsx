@@ -26,6 +26,7 @@ import FeedingEditModal from '../components/schedule/FeedingEditModal';
 import EditEventModal from '../components/schedule/EditEventModal';
 import JoinRideModal from '../components/schedule/JoinRideModal';
 import { confirmEventDelete } from '../utils/eventDeleteHelpers';
+import { useModalHandoff } from '../hooks/useModalHandoff';
 
 type HomeScreenRouteProp = RouteProp<MainTabParamList, 'Home'>;
 type HomeScreenNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Home'>;
@@ -34,6 +35,7 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const route = useRoute<HomeScreenRouteProp>();
   const navigation = useNavigation<HomeScreenNavigationProp>();
+  const { runAfterClose, onModalDismiss } = useModalHandoff();
   const [selectedEvent, setSelectedEvent] = useState<TimelineEvent | null>(null);
   const [detailVisible, setDetailVisible] = useState(false);
   const [editTask, setEditTask] = useState<Task | null>(null);
@@ -90,6 +92,14 @@ export default function HomeScreen() {
     setSelectedEvent(null);
   };
 
+  const closeDetailThen = (action: () => void) => {
+    setDetailVisible(false);
+    runAfterClose(() => {
+      setSelectedEvent(null);
+      action();
+    });
+  };
+
   const handleVolunteer = async (feedingId: string, notificationTime?: string) => {
     await volunteerForFeeding(feedingId, notificationTime);
     handleCloseDetail();
@@ -101,29 +111,31 @@ export default function HomeScreen() {
   };
 
   const handleEdit = (event: TimelineEvent) => {
-    handleCloseDetail();
-    switch (event.kind) {
-      case 'task':
-        setEditTask(event.data);
-        break;
-      case 'feeding':
-        setEditFeeding(event.data);
-        break;
-      case 'ride':
-        setEditRide(event.data);
-        break;
-      case 'treatment':
-        setEditTreatment(event.data);
-        break;
-    }
+    closeDetailThen(() => {
+      switch (event.kind) {
+        case 'task':
+          setEditTask(event.data);
+          break;
+        case 'feeding':
+          setEditFeeding(event.data);
+          break;
+        case 'ride':
+          setEditRide(event.data);
+          break;
+        case 'treatment':
+          setEditTreatment(event.data);
+          break;
+      }
+    });
   };
 
   const handleJoin = (event: TimelineEvent) => {
     if (event.kind !== 'ride') {
       return;
     }
-    handleCloseDetail();
-    setJoinRide(event.data);
+    closeDetailThen(() => {
+      setJoinRide(event.data);
+    });
   };
 
   const handleDelete = async (event: TimelineEvent) => {
@@ -203,6 +215,7 @@ export default function HomeScreen() {
         volunteeringId={volunteeringId}
         completingIds={completingIds}
         onClose={handleCloseDetail}
+        onDismiss={onModalDismiss}
         onVolunteer={handleVolunteer}
         onClaim={async () => {}}
         onMarkComplete={handleMarkComplete}

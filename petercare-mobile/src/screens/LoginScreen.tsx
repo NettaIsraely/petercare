@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { apiClient } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { showAlert } from '../utils/showAlert';
 
 export default function LoginScreen({ navigation }: any) {
   const { login } = useAuth();
@@ -21,16 +22,16 @@ export default function LoginScreen({ navigation }: any) {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password.');
+      showAlert({ title: 'Error', message: 'Please enter both email and password.' });
       return;
     }
 
     setIsLoading(true);
     try {
         await login(email, password);
-        Alert.alert('Success!', 'Welcome to the Stable!');
+        showAlert({ title: 'Success!', message: 'Welcome to the Stable!' });
     } catch (error: any) {
-      Alert.alert('Login Failed', 'Invalid email or password.');
+      showAlert({ title: 'Login Failed', message: 'Invalid email or password.' });
       console.log(error);
     } finally {
       setIsLoading(false);
@@ -39,7 +40,7 @@ export default function LoginScreen({ navigation }: any) {
 
   const handleForgotPassword = async () => {
     if (!email) {
-      Alert.alert('Error', 'Please enter your email address first.');
+      showAlert({ title: 'Error', message: 'Please enter your email address first.' });
       return;
     }
 
@@ -49,10 +50,16 @@ export default function LoginScreen({ navigation }: any) {
         email: email.toLowerCase().trim(),
       });
 
-      Alert.alert('Email Sent', 'If an account exists, a reset code has been sent to your email.');
+      showAlert({
+        title: 'Email Sent',
+        message: 'If an account exists, a reset code has been sent to your email.',
+      });
       setViewMode('reset');
     } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.message || 'Failed to request reset. Try again.');
+      showAlert({
+        title: 'Error',
+        message: error.response?.data?.message || 'Failed to request reset. Try again.',
+      });
     } finally {
       setIsLoading(false);
     }
@@ -60,12 +67,18 @@ export default function LoginScreen({ navigation }: any) {
 
   const handleResetPassword = async () => {
     if (!otpCode || !newPassword) {
-      Alert.alert('Error', 'Please enter both the OTP code and your new password.');
+      showAlert({
+        title: 'Error',
+        message: 'Please enter both the OTP code and your new password.',
+      });
       return;
     }
 
     if (newPassword.length < 8 || !/\d/.test(newPassword)) {
-      Alert.alert('Weak Password', 'Your new password must be at least 8 characters and contain a number.');
+      showAlert({
+        title: 'Weak Password',
+        message: 'Your new password must be at least 8 characters and contain a number.',
+      });
       return;
     }
 
@@ -77,7 +90,10 @@ export default function LoginScreen({ navigation }: any) {
         newPassword: newPassword,
       });
 
-      Alert.alert('Success!', 'Your password has been reset. You can now sign in.');
+      showAlert({
+        title: 'Success!',
+        message: 'Your password has been reset. You can now sign in.',
+      });
       
       // Clear out the temporary fields and go back to login mode
       setPassword('');
@@ -85,7 +101,12 @@ export default function LoginScreen({ navigation }: any) {
       setNewPassword('');
       setViewMode('login');
     } catch (error: any) {
-      Alert.alert('Error', error.response?.data?.message || 'Failed to reset password. Invalid or expired code.');
+      showAlert({
+        title: 'Error',
+        message:
+          error.response?.data?.message ||
+          'Failed to reset password. Invalid or expired code.',
+      });
     } finally {
       setIsLoading(false);
     }

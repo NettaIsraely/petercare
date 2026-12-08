@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { apiClient } from '../api/client';
+import { showAlert } from '../utils/showAlert';
 
 export default function SignUpScreen({ navigation }: any) {
   const [name, setName] = useState('');
@@ -11,20 +12,26 @@ export default function SignUpScreen({ navigation }: any) {
   const handleSignUp = async () => {
     // 1. Check if fields are empty
     if (!name || !email || !password) {
-      Alert.alert('Error', 'Please fill out all fields.');
+      showAlert({ title: 'Error', message: 'Please fill out all fields.' });
       return;
     }
 
     // 2. NEW: Password Validation
     if (password.length < 8) {
-      Alert.alert('Weak Password', 'Your password must be at least 8 characters long.');
+      showAlert({
+        title: 'Weak Password',
+        message: 'Your password must be at least 8 characters long.',
+      });
       return;
     }
 
     // This tests if the password contains at least one number
     const hasNumber = /\d/.test(password); 
     if (!hasNumber) {
-      Alert.alert('Weak Password', 'Your password must include at least one number.');
+      showAlert({
+        title: 'Weak Password',
+        message: 'Your password must include at least one number.',
+      });
       return;
     }
 
@@ -37,15 +44,18 @@ export default function SignUpScreen({ navigation }: any) {
         password,
       });
 
-      Alert.alert('Success!', 'Account created successfully. Please sign in.', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') }
-      ]);
+      showAlert({
+        title: 'Success!',
+        message: 'Account created successfully. Please sign in.',
+        onDismiss: () => navigation.navigate('Login'),
+      });
     } catch (error: any) {
       console.error('Registration error:', error.response?.data || error.message);
-      Alert.alert(
-        'Registration Failed',
-        error.response?.data?.message || 'Something went wrong. Please try again.'
-      );
+      showAlert({
+        title: 'Registration Failed',
+        message:
+          error.response?.data?.message || 'Something went wrong. Please try again.',
+      });
     } finally {
       setLoading(false);
     }

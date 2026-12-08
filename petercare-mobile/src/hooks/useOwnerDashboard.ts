@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { withApiAction } from '../api/apiActionContext';
 import * as roleRequestService from '../services/roleRequestService';
 import * as userService from '../services/userService';
+import { showAlert } from '../utils/showAlert';
 import { RoleRequest } from '../types/roleRequest';
 import { UserSummary } from '../types/user';
 
@@ -87,13 +87,13 @@ export function useOwnerDashboard(isOwner: boolean) {
         setPendingRequests((prev) => prev.filter((request) => request.id !== requestId));
         await loadUsers();
         onApproved?.();
-        Alert.alert('Approved', 'The user now has caregiver access.');
+        showAlert({ title: 'Approved', message: 'The user now has caregiver access.' });
       } catch (err: unknown) {
         console.error('Failed to approve role request:', err);
         const message =
           (err as { response?: { data?: { message?: string } } })?.response?.data
             ?.message ?? 'Could not approve this request. Please try again.';
-        Alert.alert('Approval Failed', message);
+        showAlert({ title: 'Approval Failed', message });
       } finally {
         setReviewingRequestId(null);
       }
@@ -106,13 +106,13 @@ export function useOwnerDashboard(isOwner: boolean) {
     try {
       await roleRequestService.denyRoleRequest(requestId);
       setPendingRequests((prev) => prev.filter((request) => request.id !== requestId));
-      Alert.alert('Denied', 'The caregiver request has been denied.');
+      showAlert({ title: 'Denied', message: 'The caregiver request has been denied.' });
     } catch (err: unknown) {
       console.error('Failed to deny role request:', err);
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message ?? 'Could not deny this request. Please try again.';
-      Alert.alert('Denial Failed', message);
+      showAlert({ title: 'Denial Failed', message });
     } finally {
       setReviewingRequestId(null);
     }
